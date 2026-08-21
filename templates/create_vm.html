@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Create VM — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>{{ site_name }}</span> <span class="sep">›</span>
+<a href="{{ url_for('admin_vms') }}">Virtual Machines</a>
+<span class="sep">›</span> <span class="current">Create</span>
+{% endblock %}
+{% block extra_css %}
+<style>
+    .create-card {
+        max-width: 860px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(6, 3, 16, 0.35);
+    }
+    .create-card .card-body {
+        padding: 32px 36px 36px;
+    }
+    .create-form .form-group {
+        margin-bottom: 0;
+    }
+    .create-form .field-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    .create-form .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    .create-form .form-row-3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 20px;
+    }
+    .create-form label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 8px;
+        color: var(--text-secondary);
+    }
+    .create-form .form-control {
+        width: 100%;
+        padding: 11px 14px;
+        min-height: 42px;
+    }
+    .create-form .form-hint {
+        margin-top: 6px;
+        line-height: 1.4;
+    }
+    .create-form .section-title {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin: 8px 0 4px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+    }
+    .create-form .section-title:first-child {
+        border-top: none;
+        padding-top: 0;
+        margin-top: 0;
+    }
+    .create-form .check-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px 16px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        transition: border-color 0.15s;
+    }
+    .create-form .check-row:has(input:checked) {
+        border-color: rgba(147,51,234,0.5);
+    }
+    .create-form .check-row input {
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        flex-shrink: 0;
+        accent-color: var(--accent);
+    }
+    .create-form .check-row .check-text {
+        flex: 1;
+    }
+    .create-form .check-row .check-text strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+    }
+    .create-form .actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+    }
+    @media (max-width: 700px) {
+        .create-form .form-row,
+        .create-form .form-row-3 {
+            grid-template-columns: 1fr;
+        }
+        .create-card .card-body {
+            padding: 24px 20px;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-plus-circle"></i> Create Virtual Machine</h1>
+    <p>Deploy a new KVM/TCG virtual machine with cloud-init · Password is auto-generated</p>
+</div>
+
+{% if not have_kvm %}
+<div class="flash flash-warning" style="position:static;margin-bottom:20px;max-width:860px;">
+    <i class="fas fa-exclamation-triangle"></i>
+    KVM not detected — VMs will use <strong>TCG</strong> software emulation (slower).
+</div>
+{% endif %}
+
+<div class="create-card card">
+    <div class="card-body">
+        <form method="POST" class="create-form">
+            <div class="field-stack">
+                <div class="section-title">Basics</div>
+
+                <div class="form-group">
+                    <label>VM Name *</label>
+                    <input type="text" name="name" class="form-control" placeholder="my-server" required autocomplete="off">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>OS Template</label>
+                        <select name="os_template" class="form-control">
+                            {% for key, t in os_templates.items() %}
+                            <option value="{{ key }}">{{ t.name }} (user: {{ t.default_user }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Assign to User</label>
+                        <select name="user_id" class="form-control">
+                            {% for u in users %}
+                            <option value="{{ u.id }}" {% if u.id == session.user_id %}selected{% endif %}>{{ u.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Node</label>
+                    <select name="node_id" class="form-control">
+                        {% for n in nodes %}
+                        <option value="{{ n.id }}" {% if n.is_local %}selected{% endif %}>
+                            {{ n.name }}{% if n.is_local %} (Local){% endif %}
+                            — {% if n.has_kvm %}KVM{% else %}TCG{% endif %}
+                        </option>
+                        {% else %}
+                        <option value="">Local Node</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="section-title">Resources</div>
+
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>vCPUs</label>
+                        <select name="cpu_cores" class="form-control">
+                            {% for n in [1,2,4,6,8,12,16] %}
+                            <option value="{{ n }}" {% if n == 2 %}selected{% endif %}>{{ n }} vCPU{{ 's' if n > 1 else '' }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>RAM</label>
+                        <select name="ram_mb" class="form-control">
+                            {% for n in [512,1024,2048,4096,8192,16384,32768] %}
+                            <option value="{{ n }}" {% if n == 2048 %}selected{% endif %}>
+                                {% if n >= 1024 %}{{ (n/1024)|int }} GB{% else %}{{ n }} MB{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Disk</label>
+                        <select name="storage_gb" class="form-control">
+                            {% for n in [10,20,40,50,80,100,200,500] %}
+                            <option value="{{ n }}" {% if n == 20 %}selected{% endif %}>{{ n }} GB</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="section-title">Networking</div>
+
+                <div class="form-group">
+                    <label>Network Mode</label>
+                    <select name="network_mode" class="form-control" id="netMode" onchange="togglePublicIp()">
+                        <option value="private">Private (NAT + DHCP) — auto private IP + host port forwards</option>
+                        <option value="public">Public IP — assign from pool</option>
+                    </select>
+                    <div class="form-hint">Private VMs get a unique 10.10.x.x address and SSH via a host NAT port.</div>
+                </div>
+
+                <div class="form-group" id="publicIpGroup" style="display:none;">
+                    <label>Public IPv4</label>
+                    <select name="public_ip_id" class="form-control">
+                        <option value="">— Select public IP —</option>
+                        {% for ip in public_ips %}
+                        <option value="{{ ip.id }}">{{ ip.ip_address }}{% if ip.label %} ({{ ip.label }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" id="natPortsGroup">
+                    <label>NAT Guest Ports <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+                    <input type="text" name="guest_ports" class="form-control" placeholder="80, 443, 3000">
+                    <div class="form-hint">Guest ports only — host ports are assigned randomly. SSH :22 is always included.</div>
+                </div>
+
+                <div class="section-title">Advanced</div>
+
+                <div class="check-row">
+                    <input type="checkbox" name="nested_kvm" id="nestedKvm" {% if not have_kvm %}disabled{% endif %}>
+                    <div class="check-text">
+                        <strong><label for="nestedKvm" style="margin:0;cursor:pointer;color:inherit;">Nested KVM</label></strong>
+                        <div class="form-hint" style="margin:0;">CPU host model + nested virtualization. Requires host KVM. If off, uses kvm64 (or qemu64 on TCG).</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-rocket"></i> Deploy VM</button>
+                <a href="{{ url_for('admin_vms') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePublicIp() {
+    const mode = document.getElementById('netMode').value;
+    const pub = document.getElementById('publicIpGroup');
+    const nat = document.getElementById('natPortsGroup');
+    if (pub) pub.style.display = mode === 'public' ? 'block' : 'none';
+    if (nat) nat.style.display = mode === 'private' ? 'block' : 'none';
+}
+togglePublicIp();
+</script>
+{% endblock %}

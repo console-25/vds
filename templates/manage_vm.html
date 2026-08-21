@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}{{ vm.name }} — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span>
+<a href="{{ url_for('admin_vms') if session.role == 'admin' else url_for('dashboard') }}">VMs</a>
+<span class="sep">›</span> <span class="current">{{ vm.name }}</span>
+{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+        <h1><i class="fas fa-desktop"></i> {{ vm.name }}</h1>
+        <p>ID: {{ vm.vm_id }} · Created {{ vm.created_at|datetime }}</p>
+    </div>
+    <div class="btn-group">
+        {% if is_running %}
+        <button class="btn btn-secondary" onclick="vmAction('stop')"><i class="fas fa-stop"></i> Stop</button>
+        <button class="btn btn-secondary" onclick="vmAction('restart')"><i class="fas fa-redo"></i> Restart</button>
+        {% else %}
+        <button class="btn btn-success" onclick="vmAction('start')"><i class="fas fa-play"></i> Start</button>
+        {% endif %}
+        <a href="{{ url_for('console', vm_id=vm.vm_id) }}" class="btn btn-primary"><i class="fas fa-terminal"></i> Console</a>
+        {% if session.role == 'admin' %}
+        {% if session.role == 'admin' %}
+        <a href="{{ url_for('edit_vm', vm_id=vm.vm_id) }}" class="btn btn-secondary"><i class="fas fa-pen"></i> Edit</a>
+        <button type="button" class="btn btn-secondary" onclick="if(confirm('Reinstall wipes the disk and redeploys the OS. Continue?')) location.href='{{ url_for('reinstall_vm_route', vm_id=vm.vm_id) }}'"><i class="fas fa-redo"></i> Reinstall</button>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Status</div>
+        <div class="stat-value" style="font-size:20px;">
+            <span class="badge badge-{{ 'success' if is_running else 'secondary' }}" style="font-size:13px;">
+                {{ 'RUNNING' if is_running else 'STOPPED' }}
+            </span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Resources</div>
+        <div class="stat-value" style="font-size:18px;">{{ vm.cpu_cores }} vCPU · {{ vm.ram_mb }} MB</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Disk</div>
+        <div class="stat-value" style="font-size:18px;">{{ vm.storage_gb }} GB</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">OS</div>
+        <div class="stat-value" style="font-size:16px;">{{ vm.os_template }}</div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+    <div class="card">
+        <div class="card-header"><h2>Connection</h2></div>
+        <div class="card-body" class="padded" style="padding:24px;">
+            <div class="form-group">
+                <label>SSH Host</label>
+                <div class="form-control" style="font-family:monospace;">{{ vm.ssh_host or server_ip }}</div>
+            </div>
+            <div class="form-group">
+                <label>SSH Port</label>
+                <div class="form-control" style="font-family:monospace;">{{ vm.ssh_port }}</div>
+            </div>
+            <div class="form-group">
+                <label>Root User</label>
+                <div class="form-control" style="font-family:monospace;">root</div>
+            </div>
+            <div class="form-group">
+                <label>OS Sudo User</label>
+                <div class="form-control" style="font-family:monospace;">{{ default_user }}</div>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <div class="form-control" style="font-family:monospace;">•••••••• <button type="button" class="btn btn-sm btn-secondary" onclick="navigator.clipboard.writeText('{{ vm.ssh_password }}');this.textContent='Copied';" style="margin-left:8px;">Copy</button></div>
+                <div class="form-hint">Password is hidden. Use Copy if you need it for SSH.</div>
+            </div>
+            <div class="form-group">
+                <label>Network</label>
+                <div class="form-control">
+                    {% if vm.network_mode == 'public' and vm.public_ip %}
+                    Public — {{ vm.public_ip }}
+                    {% else %}
+                    Private (NAT + DHCP)
+                    {% if vm.private_ip %} · {{ vm.private_ip }}{% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            {% if vm.private_ip %}
+            <div class="form-group">
+                <label>Private IP (allocated)</label>
+                <div class="form-control" style="font-family:monospace;">{{ vm.private_ip }}</div>
+                <div class="form-hint">Guest also gets QEMU DHCP (usually 10.0.2.15). Access via host NAT ports.</div>
+            </div>
+            {% endif %}
+            <div class="form-group">
+                <label>Acceleration</label>
+                <div class="form-control">
+                    {% if vm.accel_mode == 'kvm' %}
+                    <span class="badge badge-success">KVM</span>
+                    {% elif vm.accel_mode == 'tcg' %}
+                    <span class="badge badge-warning">TCG</span>
+                    {% else %}Auto{% endif %}
+                </div>
+            </div>
+            {% if node %}
+            <div class="form-group">
+                <label>Node</label>
+                <div class="form-control">{{ node.name }}{% if node.is_local %} (Local){% endif %}</div>
+            </div>
+            {% endif %}
+            <div class="form-group">
+                <label>Quick SSH</label>
+                <div class="form-control" style="font-family:monospace;font-size:12px;">
+                    {% if vm.public_ip %}
+                    ssh root@{{ vm.public_ip }}
+                    {% else %}
+                    ssh -p {{ vm.ssh_port }} root@{{ vm.ssh_host or server_ip }}
+                    {% endif %}
+                </div>
+                {% if vm.public_ip %}
+                <div class="form-hint">Public IP — no host NAT port forward for SSH</div>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label>Serial console (QEMU)</label>
+                <div class="form-control" style="font-family:monospace;">telnet 127.0.0.1 {{ vm.serial_port or vm.vnc_port }}</div>
+                <div class="form-hint">Low-level QEMU serial — use Web Terminal for full shell once SSH is up.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h2>Live Metrics</h2></div>
+        <div class="card-body" class="padded" style="padding:24px;" id="metrics">
+            {% if is_running and metrics %}
+            <div class="form-group">
+                <label>CPU</label>
+                <div class="stat-value" style="font-size:22px;">{{ metrics.cpu }}%</div>
+            </div>
+            <div class="form-group">
+                <label>RAM (host process)</label>
+                <div class="stat-value" style="font-size:22px;">{{ metrics.ram_mb }} MB</div>
+            </div>
+            <div class="form-group">
+                <label>Threads</label>
+                <div class="stat-value" style="font-size:22px;">{{ metrics.threads }}</div>
+            </div>
+            <div class="form-group">
+                <label>Uptime</label>
+                <div class="stat-value" style="font-size:16px;">{{ metrics.uptime }}</div>
+            </div>
+            {% else %}
+            <p class="text-muted">VM is not running.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+<div class="card mt-2">
+    <div class="card-header"><h2>NAT Port Forwards</h2></div>
+    <div class="card-body" style="padding:20px 24px;">
+        <p class="text-secondary" style="font-size:13px;margin-bottom:12px;">
+            {% if vm.public_ip %}
+            Public IP mode — SSH is <strong>{{ vm.public_ip }}:22</strong> (no host NAT for SSH).
+            {% else %}
+            SSH NAT: host <strong>:{{ vm.ssh_port }}</strong> → guest <strong>:22</strong>
+            {% endif %}
+        </p>
+        {% if port_forwards %}
+        <table class="data-table">
+            <thead><tr><th>Host Port</th><th>Guest Port</th><th>Protocol</th><th>Label</th></tr></thead>
+            <tbody>
+            {% for f in port_forwards %}
+            <tr>
+                <td style="font-family:monospace;">{{ f.host_port }}</td>
+                <td style="font-family:monospace;">{{ f.guest_port }}</td>
+                <td>{{ f.protocol }}</td>
+                <td class="text-muted">{{ f.label or '' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted" style="font-size:13px;">No extra forwards. Add guest ports at create time (e.g. 80,443) — host ports are auto-assigned.</p>
+        {% endif %}
+        <p class="form-hint mt-1">Restart the VM after changing forwards for them to apply.</p>
+    </div>
+</div>
+
+{% if vm.notes %}
+<div class="card mt-2">
+    <div class="card-header"><h2>Notes</h2></div>
+    <div class="card-body" style="padding:20px 24px;">{{ vm.notes }}</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function vmAction(action) {
+    if (action === 'delete' && !confirm('Delete permanently?')) return;
+    try {
+        const res = await fetch(`/vm/{{ vm.vm_id }}/${action}`);
+        const data = await res.json();
+        if (data.success) {
+            if (action === 'delete') location.href = '{{ url_for("admin_vms") if session.role == "admin" else url_for("dashboard") }}';
+            else location.reload();
+        } else alert(data.message || 'Failed');
+    } catch (e) {
+        alert('Request failed: ' + e);
+    }
+}
+{% if is_running %}
+setInterval(async () => {
+    try {
+        const res = await fetch(`/vm/{{ vm.vm_id }}/metrics`);
+        const data = await res.json();
+        if (data.running && data.metrics) {
+            document.getElementById('metrics').innerHTML = `
+                <div class="form-group"><label>CPU</label><div class="stat-value" style="font-size:22px;">${data.metrics.cpu}%</div></div>
+                <div class="form-group"><label>RAM (host process)</label><div class="stat-value" style="font-size:22px;">${data.metrics.ram_mb} MB</div></div>
+                <div class="form-group"><label>Threads</label><div class="stat-value" style="font-size:22px;">${data.metrics.threads}</div></div>
+                <div class="form-group"><label>Uptime</label><div class="stat-value" style="font-size:16px;">${data.metrics.uptime}</div></div>
+            `;
+        }
+    } catch(e) {}
+}, 8000);
+{% endif %}
+</script>
+{% endblock %}

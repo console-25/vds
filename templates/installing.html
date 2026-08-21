@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Installing {{ vm.name }} — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span>
+<span class="current">Installing {{ vm.name }}</span>
+{% endblock %}
+{% block extra_css %}
+<style>
+    .install-wrap { max-width: 640px; margin: 40px auto; }
+    .install-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 36px 32px;
+        text-align: center;
+        box-shadow: 0 8px 24px rgba(6, 3, 16, 0.35);
+    }
+    .install-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .install-card .sub { color: var(--text-secondary); font-size: 14px; margin-bottom: 28px; }
+    .progress-ring-wrap { position: relative; width: 140px; height: 140px; margin: 0 auto 24px; }
+    .progress-ring-wrap svg { transform: rotate(-90deg); }
+    .progress-ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+    .progress-ring-fg {
+        fill: none; stroke: var(--accent); stroke-width: 8;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.4s ease;
+        filter: drop-shadow(0 0 6px var(--accent-glow));
+    }
+    .progress-pct {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px; font-weight: 700;
+    }
+    .step-box {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 18px;
+        text-align: left;
+        margin-bottom: 20px;
+    }
+    .step-box .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .step-box .val { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .step-box .val .spin { animation: spin 1s linear infinite; color: var(--accent); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .steps-list { text-align: left; margin-top: 8px; }
+    .steps-list .s {
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 0; font-size: 13px; color: var(--text-muted);
+        border-bottom: 1px solid var(--border);
+    }
+    .steps-list .s:last-child { border-bottom: none; }
+    .steps-list .s.active { color: var(--text-primary); font-weight: 600; }
+    .steps-list .s.done { color: var(--success); }
+    .steps-list .s i { width: 18px; text-align: center; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="install-wrap">
+    <div class="install-card">
+        <h1 id="vmName">{{ vm.name }}</h1>
+        <p class="sub">Install in progress — downloading image, preparing disk, starting QEMU…</p>
+
+        <div class="progress-ring-wrap">
+            <svg width="140" height="140">
+                <circle class="progress-ring-bg" cx="70" cy="70" r="60"></circle>
+                <circle class="progress-ring-fg" id="ring" cx="70" cy="70" r="60"
+                    stroke-dasharray="377" stroke-dashoffset="377"></circle>
+            </svg>
+            <div class="progress-pct"><span id="pct">{{ vm.creation_progress or 0 }}</span>%</div>
+        </div>
+
+        <div class="step-box">
+            <div class="label">Current step</div>
+            <div class="val">
+                <i class="fas fa-circle-notch spin" id="stepIcon"></i>
+                <span id="stepText">{{ vm.creation_step or 'Starting…' }}</span>
+            </div>
+        </div>
+
+        <div class="steps-list" id="stepsList">
+            <div class="s" data-min="0"><i class="fas fa-circle"></i> Queued</div>
+            <div class="s" data-min="10"><i class="fas fa-circle"></i> Download OS image</div>
+            <div class="s" data-min="40"><i class="fas fa-circle"></i> Prepare disk</div>
+            <div class="s" data-min="60"><i class="fas fa-circle"></i> Cloud-init seed</div>
+            <div class="s" data-min="85"><i class="fas fa-circle"></i> Start QEMU</div>
+            <div class="s" data-min="100"><i class="fas fa-circle"></i> Ready</div>
+        </div>
+
+        <div id="doneActions" style="display:none;margin-top:20px;">
+            <a href="{{ url_for('manage_vm', vm_id=vm.vm_id) }}" class="btn btn-primary">
+                <i class="fas fa-server"></i> Open VM
+            </a>
+            <a href="{{ url_for('terminal', vm_id=vm.vm_id) }}" class="btn btn-secondary" style="margin-left:8px;">
+                <i class="fas fa-terminal"></i> Shell
+            </a>
+        </div>
+        <div id="errBox" style="display:none;margin-top:16px;color:var(--danger);font-size:13px;"></div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const VM_ID = "{{ vm.vm_id }}";
+const CIRC = 2 * Math.PI * 60;
+
+function setProgress(p) {
+    p = Math.max(0, Math.min(100, p));
+    document.getElementById('pct').textContent = p;
+    document.getElementById('ring').style.strokeDashoffset = CIRC - (CIRC * p / 100);
+    document.querySelectorAll('#stepsList .s').forEach(el => {
+        const min = parseInt(el.dataset.min, 10);
+        el.classList.remove('active', 'done');
+        const icon = el.querySelector('i');
+        if (p >= 100 || p > min) {
+            el.classList.add('done');
+            icon.className = 'fas fa-check-circle';
+        } else if (p >= min) {
+            el.classList.add('active');
+            icon.className = 'fas fa-circle-notch fa-spin';
+        } else {
+            icon.className = 'far fa-circle';
+        }
+    });
+}
+
+async function tick() {
+    try {
+        const res = await fetch(`/vm/${VM_ID}/progress`);
+        const data = await res.json();
+        if (!data.success) return;
+        setProgress(data.progress || 0);
+        document.getElementById('stepText').textContent = data.step || 'Working…';
+        if (data.error) {
+            document.getElementById('errBox').style.display = 'block';
+            document.getElementById('errBox').textContent = data.step || 'Installation failed';
+            document.getElementById('stepIcon').className = 'fas fa-exclamation-triangle';
+            document.getElementById('stepIcon').style.color = 'var(--danger)';
+            return; // stop polling
+        }
+        if (data.done || data.progress >= 100) {
+            document.getElementById('stepIcon').className = 'fas fa-check-circle';
+            document.getElementById('stepIcon').style.color = 'var(--success)';
+            document.getElementById('stepText').textContent = data.running ? 'Running' : (data.step || 'Ready');
+            document.getElementById('doneActions').style.display = 'block';
+            return;
+        }
+        setTimeout(tick, 1000);
+    } catch (e) {
+        setTimeout(tick, 1500);
+    }
+}
+setProgress({{ vm.creation_progress or 0 }});
+tick();
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Console — {{ vm.name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span>
+<a href="{{ url_for('manage_vm', vm_id=vm.vm_id) }}">{{ vm.name }}</a>
+<span class="sep">›</span> <span class="current">Console</span>
+{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+<div>
+<h1><i class="fas fa-terminal"></i> Console — {{ vm.name }}</h1>
+<p>
+            {% if is_running %}
+<span class="badge badge-success">● RUNNING</span>
+            {% else %}
+<span class="badge badge-secondary">● STOPPED</span>
+            {% endif %}
+            · SSH {% if vm.public_ip %}{{ vm.public_ip }}:22{% else %}port {{ vm.ssh_port }}{% endif %}
+            · Serial {{ vm.serial_port or vm.vnc_port }}
+</p>
+</div>
+<div class="btn-group">
+<a href="{{ url_for('terminal', vm_id=vm.vm_id) }}" class="btn btn-primary"><i class="fas fa-keyboard"></i> Web Shell</a>
+<a href="{{ url_for('manage_vm', vm_id=vm.vm_id) }}" class="btn btn-secondary">Back</a>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+<div class="card">
+<div class="card-header"><h2><i class="fas fa-keyboard" style="color:var(--accent);margin-right:8px;"></i> Web Shell (SSH)</h2></div>
+<div class="card-body padded">
+<p class="text-secondary" style="font-size:13px;margin-bottom:16px;">
+                Interactive SSH shell in the browser (xterm.js + Paramiko on the host).
+</p>
+            {% if not is_running %}
+<p style="color:var(--warning);">VM must be running to open the shell.</p>
+            {% elif not HAVE_PARAMIKO %}
+<p style="color:var(--danger);">paramiko is not installed on the host.</p>
+            {% else %}
+<a href="{{ url_for('terminal', vm_id=vm.vm_id) }}" class="btn btn-primary"><i class="fas fa-terminal"></i> Open Shell</a>
+            {% endif %}
+<div class="mt-2">
+<label class="text-muted" style="font-size:12px;">SSH</label>
+<div class="form-control" style="font-family:monospace;font-size:12px;margin-top:4px;">
+                    {% if vm.public_ip %}root@{{ vm.public_ip }}:22{% else %}root@host:{{ vm.ssh_port }}{% endif %}
+</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-header"><h2><i class="fas fa-plug" style="color:var(--info);margin-right:8px;"></i> QEMU Serial Console</h2></div>
+<div class="card-body padded">
+<p class="text-secondary" style="font-size:13px;margin-bottom:16px;">
+                Low-level serial console exposed by QEMU (telnet). Useful before SSH is ready.
+</p>
+<div class="form-group">
+<label>Host command</label>
+<div class="form-control" style="font-family:monospace;">telnet 127.0.0.1 {{ vm.serial_port or vm.vnc_port }}</div>
+</div>
+<p class="form-hint">Only available on the panel host (localhost).</p>
+</div>
+</div>
+</div>
+
+<div class="card mt-2">
+<div class="card-header"><h2>SSH Command</h2></div>
+<div class="card-body padded">
+<code style="font-size:13px;color:#d8b4fe;">{% if vm.public_ip %}ssh root@{{ vm.public_ip }}{% else %}ssh -p {{ vm.ssh_port }} root@{{ vm.ssh_host or server_ip }}{% endif %}</code>
+<p class="form-hint mt-1">Password is available on the VM details page (Copy button).</p>
+</div>
+</div>
+{% endblock %}

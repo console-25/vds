@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ site_name }} — KVM Cloud Platform</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0c0817;
+            --bg2: #140d26;
+            --card: #1a1230;
+            --border: #2f2251;
+            --accent: {{ theme_color or '#9333ea' }};
+            --accent2: #c026d3;
+            --text: #f2edfb;
+            --muted: #7c6ba3;
+            --secondary: #ad9fd4;
+            --success: #22c55e;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: {{ ui_font_family or "'Inter', system-ui, sans-serif" }};
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        a { color: inherit; text-decoration: none; }
+        .bg-glow {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(ellipse 70% 50% at 15% 0%, rgba(147, 51, 234, 0.2), transparent 50%),
+                radial-gradient(ellipse 50% 40% at 85% 20%, rgba(192, 38, 211, 0.14), transparent 45%),
+                radial-gradient(ellipse 60% 40% at 50% 100%, rgba(147, 51, 234, 0.1), transparent 50%),
+                var(--bg);
+        }
+        .nav {
+            position: relative; z-index: 10;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 18px 48px; border-bottom: 1px solid var(--border);
+            background: rgba(12, 8, 23, 0.85); backdrop-filter: blur(12px);
+        }
+        .nav-brand { display: flex; align-items: center; gap: 12px; }
+        .nav-brand .logo {
+            width: 40px; height: 40px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; color: #fff;
+            box-shadow: 0 4px 16px rgba(147, 51, 234, 0.35);
+        }
+        .nav-brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+        .nav-brand span { font-size: 11px; color: var(--muted); display: block; }
+        .nav-links { display: flex; align-items: center; gap: 8px; }
+        .nav-links a.btn-ghost {
+            padding: 8px 16px; border-radius: 8px; font-size: 13px;
+            font-weight: 500; color: var(--secondary); transition: all 0.15s;
+        }
+        .nav-links a.btn-ghost:hover { color: var(--text); background: var(--card); }
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 20px; border-radius: 8px; font-size: 13px;
+            font-weight: 600; border: none; cursor: pointer; transition: all 0.15s;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+        .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 0 24px rgba(147, 51, 234, 0.4); }
+        .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-outline:hover { border-color: var(--accent); background: rgba(147, 51, 234, 0.12); }
+        .btn-lg { padding: 14px 28px; font-size: 15px; border-radius: 10px; }
+        .hero {
+            position: relative; z-index: 5; max-width: 1100px; margin: 0 auto;
+            padding: 80px 32px 60px; text-align: center;
+        }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 14px; border-radius: 20px;
+            background: rgba(147, 51, 234, 0.16); border: 1px solid rgba(147, 51, 234, 0.32);
+            color: #d8b4fe; font-size: 12px; font-weight: 600; margin-bottom: 24px;
+        }
+        .hero-badge .dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--success); box-shadow: 0 0 8px var(--success);
+        }
+        .hero h2 {
+            font-size: clamp(32px, 5vw, 52px); font-weight: 800;
+            letter-spacing: -0.04em; line-height: 1.15; margin-bottom: 18px;
+        }
+        .hero h2 .grad {
+            background: linear-gradient(135deg, #d8b4fe, var(--accent2), #f0abfc);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero p {
+            font-size: 17px; color: var(--secondary); max-width: 560px;
+            margin: 0 auto 32px; line-height: 1.6;
+        }
+        .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .preview { position: relative; z-index: 5; max-width: 960px; margin: 0 auto 80px; padding: 0 24px; }
+        .preview-frame {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+            box-shadow: 0 24px 80px rgba(4, 2, 10, 0.55), 0 0 0 1px rgba(147, 51, 234, 0.1);
+        }
+        .preview-bar {
+            background: var(--bg2); padding: 12px 16px; display: flex; align-items: center;
+            gap: 8px; border-bottom: 1px solid var(--border);
+        }
+        .preview-bar .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .preview-body { display: flex; min-height: 280px; }
+        .preview-sidebar {
+            width: 180px; background: #100a1f; border-right: 1px solid var(--border); padding: 16px 12px;
+        }
+        .preview-sidebar .item {
+            padding: 8px 12px; border-radius: 6px; font-size: 12px; color: var(--muted); margin-bottom: 4px;
+        }
+        .preview-sidebar .item.active {
+            background: rgba(147, 51, 234, 0.22); color: #d8b4fe; border-left: 2px solid var(--accent);
+        }
+        .preview-main { flex: 1; padding: 20px; }
+        .preview-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .preview-stat { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+        .preview-stat .val { font-size: 22px; font-weight: 700; }
+        .preview-stat .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+        .features { position: relative; z-index: 5; max-width: 1100px; margin: 0 auto; padding: 40px 32px 80px; }
+        .features h3 { text-align: center; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 8px; }
+        .features > p { text-align: center; color: var(--secondary); margin-bottom: 40px; font-size: 15px; }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+        .feature-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 28px 24px; transition: all 0.2s;
+        }
+        .feature-card:hover {
+            border-color: rgba(147, 51, 234, 0.45); transform: translateY(-3px);
+            box-shadow: 0 12px 32px rgba(147, 51, 234, 0.15);
+        }
+        .feature-card .icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 16px;
+        }
+        .feature-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+        .feature-card p { font-size: 13px; color: var(--secondary); line-height: 1.55; }
+        .cta-band {
+            position: relative; z-index: 5; max-width: 800px; margin: 0 auto 80px; padding: 48px 32px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(147, 51, 234, 0.18), rgba(192, 38, 211, 0.1));
+            border: 1px solid rgba(147, 51, 234, 0.3); border-radius: 20px;
+        }
+        .cta-band h3 { font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+        .cta-band p { color: var(--secondary); margin-bottom: 24px; font-size: 15px; }
+        .footer {
+            position: relative; z-index: 5; border-top: 1px solid var(--border);
+            padding: 24px 48px; display: flex; justify-content: space-between; align-items: center;
+            font-size: 12px; color: var(--muted);
+        }
+        @media (max-width: 768px) {
+            .nav { padding: 14px 20px; }
+            .hero { padding: 48px 20px 40px; }
+            .preview-sidebar { display: none; }
+            .preview-stats { grid-template-columns: 1fr; }
+            .footer { flex-direction: column; gap: 8px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <nav class="nav">
+        <div class="nav-brand">
+            <div class="logo"><i class="fas fa-server"></i></div>
+            <div>
+                <h1>{{ site_name }}</h1>
+                <span>V{{ site_version }} • KVM MANAGER</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="#features" class="btn-ghost">Features</a>
+            <a href="{{ url_for('login') }}" class="btn-ghost">Sign In</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary"><i class="fas fa-user-plus"></i> Register</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-badge"><span class="dot"></span> Powered by QEMU/KVM</div>
+        <h2>Deploy virtual machines<br><span class="grad">in seconds</span></h2>
+        <p>Modern KVM management panel with cloud-init, public IP pool, web console, and full admin control — all in a clean dark interface.</p>
+        <div class="hero-cta">
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg"><i class="fas fa-rocket"></i> Get Started Free</a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline btn-lg"><i class="fas fa-sign-in-alt"></i> Sign In</a>
+        </div>
+    </section>
+
+    <div class="preview">
+        <div class="preview-frame">
+            <div class="preview-bar">
+                <span class="dot" style="background:#ef4444;"></span>
+                <span class="dot" style="background:#f59e0b;"></span>
+                <span class="dot" style="background:#22c55e;"></span>
+                <span style="margin-left:12px;font-size:12px;color:var(--muted);">{{ site_name }} — Admin Dashboard</span>
+            </div>
+            <div class="preview-body">
+                <div class="preview-sidebar">
+                    <div class="item active"><i class="fas fa-th-large" style="width:16px;"></i> Dashboard</div>
+                    <div class="item"><i class="fas fa-server" style="width:16px;"></i> All VMs</div>
+                    <div class="item"><i class="fas fa-plus-circle" style="width:16px;"></i> Create VM</div>
+                    <div class="item"><i class="fas fa-users" style="width:16px;"></i> Users</div>
+                    <div class="item"><i class="fas fa-globe" style="width:16px;"></i> Public IPs</div>
+                    <div class="item"><i class="fas fa-cog" style="width:16px;"></i> Settings</div>
+                </div>
+                <div class="preview-main">
+                    <div style="font-size:14px;font-weight:600;margin-bottom:14px;">Admin Dashboard</div>
+                    <div class="preview-stats">
+                        <div class="preview-stat"><div class="val" style="color:#d8b4fe;">12</div><div class="lbl">Total VMs</div></div>
+                        <div class="preview-stat"><div class="val" style="color:var(--success);">8</div><div class="lbl">Running</div></div>
+                        <div class="preview-stat"><div class="val" style="color:#fbbf24;">5</div><div class="lbl">Users</div></div>
+                    </div>
+                    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;color:var(--muted);">
+                        <i class="fas fa-server" style="color:var(--accent);margin-right:6px;"></i>
+                        web-01 · RUNNING · 2 vCPU · 2048 MB · SSH :10022
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="features" id="features">
+        <h3>Everything you need</h3>
+        <p>Full KVM lifecycle management with a modern control panel</p>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="icon" style="background:rgba(147,51,234,0.18);color:#d8b4fe;"><i class="fas fa-bolt"></i></div>
+                <h4>Instant Deploy</h4>
+                <p>Launch Ubuntu &amp; Debian cloud images with cloud-init. Root + sudo user ready in minutes.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon" style="background:rgba(34,197,94,0.15);color:#4ade80;"><i class="fas fa-globe"></i></div>
+                <h4>Public IP Pool</h4>
+                <p>Store public IPv4 addresses and assign them when creating VMs — or use private NAT mode.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon" style="background:rgba(124,92,255,0.18);color:#b3a4ff;"><i class="fas fa-terminal"></i></div>
+                <h4>Web Console</h4>
+                <p>Built-in web SSH shell and QEMU serial console so you can manage VMs without leaving the browser.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon" style="background:rgba(245,158,11,0.15);color:#fbbf24;"><i class="fas fa-users-cog"></i></div>
+                <h4>User Management</h4>
+                <p>Admins create and assign VMs. Regular users get their own dashboard and console access.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon" style="background:rgba(192,38,211,0.16);color:#f0abfc;"><i class="fas fa-shield-alt"></i></div>
+                <h4>Cloud-init Ready</h4>
+                <p>Root login enabled, default OS sudo user, SSH password auth, and automatic disk resize.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon" style="background:rgba(168,85,247,0.18);color:#d8b4fe;"><i class="fas fa-server"></i></div>
+                <h4>Powered by KVM</h4>
+                <p>Native QEMU/KVM performance with live metrics, start/stop/restart, and full resource control.</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="cta-band">
+        <h3>Ready to launch?</h3>
+        <p>Create an account and request a VM from your administrator.</p>
+        <div class="hero-cta">
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg"><i class="fas fa-user-plus"></i> Create Account</a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline btn-lg">Sign In</a>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <span>{{ site_name }} V{{ site_version }} — Powered by QEMU/KVM</span>
+        <span>© 2026 {{ site_name }}</span>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span> <span class="current">Audit</span>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-history"></i> Audit Log</h1>
+</div>
+<div class="card">
+    <div class="card-body" style="overflow-x:auto;">
+        <table class="data-table">
+            <thead>
+                <tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr>
+            </thead>
+            <tbody>
+                {% for l in logs %}
+                <tr>
+                    <td class="text-muted" style="font-size:12px;">{{ l.timestamp|datetime }}</td>
+                    <td>{{ l.username or '—' }}</td>
+                    <td style="font-weight:600;">{{ l.action }}</td>
+                    <td class="text-secondary">{{ l.details or '' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" style="text-align:center;padding:32px;color:var(--text-muted);">No audit entries.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

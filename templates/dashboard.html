@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span> <span class="current">Dashboard</span>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-th-large"></i> User Dashboard</h1>
+    <p>Your virtual machines and activity</p>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(147,51,234,0.18);color:#d8b4fe;">
+            <i class="fas fa-server"></i>
+        </div>
+        <div class="stat-value">{{ vms|length }}</div>
+        <div class="stat-label">My VMs</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(34,197,94,0.15);color:#4ade80;">
+            <i class="fas fa-rocket"></i>
+        </div>
+        <div class="stat-value">{{ running_count }}</div>
+        <div class="stat-label">Running</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(124,92,255,0.18);color:#b3a4ff;">
+            <i class="fas fa-bell"></i>
+        </div>
+        <div class="stat-value">{{ unread_notifications }}</div>
+        <div class="stat-label">Unread Alerts</div>
+    </div>
+</div>
+
+<div class="card mt-2">
+    <div class="card-header">
+        <h2><i class="fas fa-server" style="color:var(--accent);margin-right:8px;"></i> My Virtual Machines</h2>
+    </div>
+    <div class="card-body" style="overflow-x:auto;">
+        {% if vms %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>VM</th>
+                    <th>Status</th>
+                    <th>Resources</th>
+                    <th>SSH</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vms %}
+                <tr>
+                    <td>
+                        <div style="font-weight:600;">{{ v.name }}</div>
+                        <div class="text-muted" style="font-size:11px;">{{ v.os_template }}</div>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ v.real_status|status_badge }}">{{ v.real_status }}</span>
+                    </td>
+                    <td>{{ v.cpu_cores }} vCPU · {{ v.ram_mb }} MB · {{ v.storage_gb }}G</td>
+                    <td style="font-family:monospace;font-size:12px;">
+                        {% if v.public_ip %}{{ v.public_ip }}:22{% else %}:{{ v.ssh_port }}{% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            <a href="{{ url_for('manage_vm', vm_id=v.vm_id) }}" class="btn btn-sm btn-secondary">Details</a>
+                            <a href="{{ url_for('console', vm_id=v.vm_id) }}" class="btn btn-sm btn-primary">Console</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="padding:56px 32px;text-align:center;color:var(--text-muted);">
+            <i class="fas fa-server" style="font-size:40px;opacity:0.3;margin-bottom:12px;"></i>
+            <p>No VMs assigned to you yet.</p>
+            <p class="form-hint">Contact an administrator to deploy a virtual machine.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if notifications %}
+<div class="card mt-2">
+    <div class="card-header">
+        <h2>Recent notifications</h2>
+        <a href="{{ url_for('notifications') }}" class="btn btn-sm btn-secondary">View all</a>
+    </div>
+    <div class="card-body">
+        <table class="data-table">
+            <tbody>
+                {% for n in notifications[:5] %}
+                <tr>
+                    <td style="font-weight:600;">{{ n.title }}</td>
+                    <td class="text-secondary">{{ n.message }}</td>
+                    <td class="text-muted" style="font-size:12px;">{{ n.created_at|datetime }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

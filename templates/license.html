@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>License — {{ site_name }}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    {% if ui_font_google %}
+    <link href="https://fonts.googleapis.com/css2?family={{ ui_font_google }}&display=swap" rel="stylesheet">
+    {% else %}
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    {% endif %}
+    <style>
+        :root {
+            --bg: #0c0817; --card: #1a1230; --border: #2f2251;
+            --accent: {{ theme_color or '#9333ea' }}; --accent2: #c026d3;
+            --text: #f2edfb; --muted: #7c6ba3; --secondary: #ad9fd4;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: {{ ui_font_family or "'Inter', system-ui, sans-serif" }};
+            background: var(--bg); color: var(--text); min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            background-image:
+                radial-gradient(ellipse 60% 40% at 20% 10%, rgba(147,51,234,0.24), transparent 50%),
+                radial-gradient(ellipse 50% 40% at 80% 80%, rgba(192,38,211,0.14), transparent 45%);
+        }
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 40px; width: 100%; max-width: 420px;
+            box-shadow: 0 20px 60px rgba(6,3,16,0.6);
+        }
+        .icon {
+            width: 56px; height: 56px; border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; color: #fff; margin: 0 auto 20px;
+            box-shadow: 0 4px 16px rgba(147, 51, 234, 0.35);
+        }
+        h1 { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+        .sub { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+        label { display: block; font-size: 13px; font-weight: 500; color: var(--secondary); margin-bottom: 6px; }
+        input {
+            width: 100%; padding: 12px 14px; background: #120b22;
+            border: 1px solid var(--border); border-radius: 8px;
+            color: var(--text); font-size: 14px; outline: none; margin-bottom: 16px;
+            font-family: monospace;
+        }
+        input:focus { border-color: var(--accent); }
+        .btn {
+            width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff;
+            border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn:hover { filter: brightness(1.1); box-shadow: 0 0 20px rgba(147,51,234,0.3); }
+        .flash { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+        .flash-danger { background: #7f1d1d; color: #fca5a5; }
+        .flash-success { background: #14532d; color: #86efac; }
+        .flash-warning { background: #78350f; color: #fcd34d; }
+        .flash-info { background: #1e3a5f; color: #93c5fd; }
+        .ok {
+            text-align: center; padding: 12px; border-radius: 8px;
+            background: rgba(34,197,94,0.12); color: #4ade80; font-size: 13px; margin-bottom: 16px;
+        }
+        .foot { text-align: center; margin-top: 20px; font-size: 12px; color: var(--muted); }
+        .foot a { color: #d8b4fe; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="icon"><i class="fas fa-key"></i></div>
+        <h1>License Activation</h1>
+        <p class="sub">Enter your VDS license key to unlock the panel</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for cat, msg in messages %}
+            <div class="flash flash-{{ cat }}">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% if licensed %}
+        <div class="ok"><i class="fas fa-check-circle"></i> License active{% if activated_at %} · {{ activated_at }}{% endif %}</div>
+        <div class="foot"><a href="{{ url_for('index') }}">Continue to panel →</a></div>
+        {% else %}
+        <form method="POST">
+            <label>License Key</label>
+            <input type="text" name="license_key" placeholder="Enter license key" required autofocus autocomplete="off">
+            <button type="submit" class="btn"><i class="fas fa-unlock"></i> Activate</button>
+        </form>
+        <p class="foot">Contact your provider if you need a key.<br>Developer: Console</p>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Profile — {{ site_name }}
+<div class="card mt-2" class="form-card" class="form-card wide">
+<div class="card-header"><h2>API Keys</h2></div>
+<div class="card-body padded">
+<p class="text-secondary" style="font-size:13px;margin-bottom:12px;">
+            User API: <code>/api/v1/user/...</code> · Admin API: <code>/api/v1/admin/...</code><br>
+            Header: <code>Authorization: Bearer YOUR_KEY</code><br><strong>User</strong> keys → <code>/api/v1/user/*</code> only. <strong>Admin</strong> keys → <code>/api/v1/admin/*</code> (+ user routes). A user key can never call admin endpoints, even if the account is admin.
+</p>
+<form method="POST" action="{{ url_for('api_keys_manage') }}">
+<div class="form-row">
+<div class="form-group">
+<label>Key name</label>
+<input type="text" name="name" class="form-control" placeholder="my-key" value="default">
+</div>
+                {% if session.role == 'admin' %}
+<div class="form-group">
+<label>Scope</label>
+<select name="scope" class="form-control">
+<option value="user">User</option>
+<option value="admin">Admin</option>
+</select>
+</div>
+                {% endif %}
+</div>
+<button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Create API key</button>
+</form>
+<p class="form-hint mt-2">New keys are shown once in a flash message after create.</p>
+</div>
+</div>
+{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span> <span class="current">Profile</span>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+<h1><i class="fas fa-user"></i> Profile</h1>
+</div>
+<div class="card" class="form-card" style="max-width:520px;">
+<div class="card-body form-pad">
+<div class="form-group">
+<label>Username</label>
+<div class="form-control">{{ user.username }}</div>
+</div>
+<div class="form-group">
+<label>Role</label>
+<div class="form-control">{{ user.role|capitalize }}</div>
+</div>
+<div class="form-group">
+<label>VMs</label>
+<div class="form-control">{{ vm_count }}</div>
+</div>
+<form method="POST">
+<div class="form-group">
+<label>Email</label>
+<input type="email" name="email" class="form-control" value="{{ user.email }}">
+</div>
+<div class="form-group">
+<label>New Password</label>
+<input type="password" name="new_password" class="form-control" placeholder="Leave blank to keep">
+</div>
+<button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Update</button>
+</form>
+</div>
+</div>
+{% endblock %}

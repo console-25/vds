@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Nodes — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span> <span class="current">Nodes</span>
+{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+        <h1><i class="fas fa-network-wired"></i> Compute Nodes</h1>
+        <p>Hosts that can run virtual machines. The panel host is the Local Node.</p>
+    </div>
+    <form method="POST">
+        <input type="hidden" name="action" value="ensure_local">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus-circle"></i> Ensure Local Node</button>
+    </form>
+</div>
+
+<div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+    <div class="stat-card">
+        <div class="stat-value" style="font-size:24px;">{{ nodes|length }}</div>
+        <div class="stat-label">Nodes</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="font-size:24px;color:{% if have_kvm %}var(--success){% else %}var(--warning){% endif %};">
+            {% if have_kvm %}KVM{% else %}TCG{% endif %}
+        </div>
+        <div class="stat-label">Local Acceleration</div>
+    </div>
+</div>
+
+<div class="card mt-2">
+    <div class="card-header"><h2>Nodes</h2></div>
+    <div class="card-body" style="overflow-x:auto;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Node</th>
+                    <th>Hostname</th>
+                    <th>Status</th>
+                    <th>Resources</th>
+                    <th>Accel</th>
+                    <th>VMs</th>
+                    <th>Last Seen</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for n in nodes %}
+                <tr>
+                    <td>
+                        <div style="font-weight:600;">
+                            {{ n.name }}
+                            {% if n.is_local %}<span class="badge badge-purple" style="margin-left:6px;">LOCAL</span>{% endif %}
+                        </div>
+                        <div class="text-muted" style="font-size:11px;">{{ n.notes or '' }}</div>
+                    </td>
+                    <td style="font-family:monospace;font-size:12px;">{{ n.hostname or '—' }}</td>
+                    <td>
+                        <span class="badge badge-{{ 'success' if n.status=='online' else 'secondary' }}">{{ n.status }}</span>
+                    </td>
+                    <td>
+                        {{ n.cpu_cores or '?' }} CPU ·
+                        {% if n.ram_mb %}{{ (n.ram_mb / 1024)|round(1) }} GB RAM{% else %}?{% endif %} ·
+                        {{ n.disk_gb or '?' }} GB disk
+                    </td>
+                    <td>
+                        {% if n.has_kvm %}
+                        <span class="badge badge-success">KVM</span>
+                        {% else %}
+                        <span class="badge badge-warning">TCG</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ n.vm_count }}</td>
+                    <td class="text-muted" style="font-size:12px;">{{ n.last_seen|datetime if n.last_seen else '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted);">No nodes.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-2">
+    <div class="card-header"><h2>About acceleration</h2></div>
+    <div class="card-body" style="padding:20px;font-size:13px;color:var(--text-secondary);line-height:1.6;">
+        <p><strong>KVM</strong> — hardware virtualization via <code>/dev/kvm</code> (fast).</p>
+        <p><strong>TCG</strong> — QEMU software emulation fallback when KVM is missing (slower, works everywhere).</p>
+        <p style="margin-top:8px;">Remote nodes can be added in a future agent release. Today all VMs run on the Local Node.</p>
+    </div>
+</div>
+{% endblock %}

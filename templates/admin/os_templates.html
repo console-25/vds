@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}OS Templates — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span> <span class="current">OS Templates</span>
+{% endblock %}
+{% block extra_css %}
+<style>
+    .tpl-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 22px;
+    }
+    .tpl-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 26px 28px;
+        display: flex;
+        flex-direction: column;
+        transition: border-color 0.2s, transform 0.15s;
+    }
+    .tpl-card:hover {
+        border-color: rgba(124, 58, 237, 0.4);
+        transform: translateY(-2px);
+    }
+    .tpl-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 22px;
+        gap: 10px;
+    }
+    .tpl-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .tpl-logo {
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+    .tpl-title h3 {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+    }
+    .tpl-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: flex-end;
+    }
+    .tpl-badge {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 3px 8px;
+        border-radius: 6px;
+        text-transform: uppercase;
+    }
+    .tpl-badge.cloud {
+        background: rgba(59, 130, 246, 0.15);
+        color: #60a5fa;
+    }
+    .tpl-badge.builtin {
+        background: rgba(34, 197, 94, 0.15);
+        color: #4ade80;
+    }
+    .tpl-desc {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 22px;
+        line-height: 1.45;
+    }
+    .tpl-specs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 16px;
+        margin-bottom: 22px;
+    }
+    .tpl-spec label {
+        display: block;
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+    }
+    .tpl-spec span {
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .tpl-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fbbf24;
+        margin-bottom: 22px;
+    }
+    .tpl-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+    }
+    .tpl-actions .btn { flex: 1; justify-content: center; }
+    .tpl-footer {
+        margin-top: 12px;
+        font-size: 11px;
+        color: var(--text-muted);
+        text-align: center;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-compact-disc"></i> OS Templates</h1>
+    <p>Cloud images available for deployment</p>
+</div>
+
+<div class="tpl-grid">
+    {% for key, t in templates.items() %}
+    <div class="tpl-card">
+        <div class="tpl-head">
+            <div class="tpl-title">
+                <div class="tpl-logo" style="
+                    {% if 'ubuntu' in key %}background:rgba(233,84,32,0.15);color:#e95420;
+                    {% elif 'debian' in key %}background:rgba(215,10,83,0.12);color:#d70a53;
+                    {% else %}background:rgba(124,58,237,0.15);color:#c4b5fd;{% endif %}">
+                    {% if 'ubuntu' in key %}<i class="fab fa-ubuntu"></i>
+                    {% elif 'debian' in key %}<i class="fab fa-debian"></i>
+                    {% else %}<i class="fab fa-linux"></i>{% endif %}
+                </div>
+                <h3>{{ t.name }}</h3>
+            </div>
+            <div class="tpl-badges">
+                <span class="tpl-badge cloud">Cloud-Init</span>
+                <span class="tpl-badge builtin">Built-in</span>
+            </div>
+        </div>
+        <p class="tpl-desc">Built-in template for {{ t.name }}</p>
+        <div class="tpl-specs">
+            <div class="tpl-spec">
+                <label>Memory</label>
+                <span>2048MB</span>
+            </div>
+            <div class="tpl-spec">
+                <label>vCPUs</label>
+                <span>2</span>
+            </div>
+            <div class="tpl-spec">
+                <label>Disk</label>
+                <span>20G</span>
+            </div>
+            <div class="tpl-spec">
+                <label>User</label>
+                <span style="color:#c4b5fd;">{{ t.default_user }}</span>
+            </div>
+        </div>
+        <div class="tpl-status">
+            <i class="fas fa-download"></i> Available to Download
+        </div>
+        <div class="tpl-actions">
+            <a href="{{ url_for('admin_os_download', key=key) }}" class="btn btn-secondary btn-sm">
+                <i class="fas fa-download"></i> Download
+            </a>
+            <a href="{{ url_for('create_vm') }}?os={{ key }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-rocket"></i> Deploy
+            </a>
+        </div>
+        <div class="tpl-footer">Built-in Template · {{ key }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card mt-3">
+    <div class="card-header"><h2>Cloud-init behaviour</h2></div>
+    <div class="card-body" style="padding:20px;font-size:13px;color:var(--text-secondary);line-height:1.6;">
+        <p>Every new VM receives a cloud-init seed that:</p>
+        <ul style="margin:12px 0 0 20px;">
+            <li>Enables <strong>root</strong> with an auto-generated password</li>
+            <li>Keeps the OS default sudo user (<code>ubuntu</code> / <code>debian</code>) with the same password</li>
+            <li>Enables SSH password authentication and PermitRootLogin</li>
+            <li>Resizes the root filesystem to the full disk</li>
+            <li>Installs common tools (curl, vim, htop, openssh-server, qemu-guest-agent…)</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

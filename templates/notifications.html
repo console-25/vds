@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Notifications — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span> <span class="current">Notifications</span>
+{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;">
+<div>
+<h1><i class="fas fa-bell"></i> Notifications</h1>
+</div>
+<a href="{{ url_for('read_all_notifications') }}" class="btn btn-secondary btn-sm">Mark all read</a>
+</div>
+<div class="card">
+<div class="card-body">
+        {% if notifications %}
+<table class="data-table">
+<thead>
+<tr><th>Title</th><th>Message</th><th>Type</th><th>Date</th></tr>
+</thead>
+<tbody>
+                {% for n in notifications %}
+<tr style="{% if not n.is_read %}background:rgba(147,51,234,0.08);{% endif %}">
+<td style="font-weight:600;">{{ n.title }}</td>
+<td>{{ n.message }}</td>
+<td><span class="badge badge-{{ n.type if n.type in ['success','danger','warning','info'] else 'secondary' }}">{{ n.type }}</span></td>
+<td class="text-muted">{{ n.created_at|datetime }}</td>
+</tr>
+                {% endfor %}
+</tbody>
+</table>
+        {% else %}
+<div style="padding:40px;text-align:center;color:var(--text-muted);">No notifications.</div>
+        {% endif %}
+</div>
+</div>
+{% endblock %}

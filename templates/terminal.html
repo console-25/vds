@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Shell — {{ vm.name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span>
+<a href="{{ url_for('manage_vm', vm_id=vm.vm_id) }}">{{ vm.name }}</a>
+<span class="sep">›</span> <span class="current">Shell</span>
+{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css">
+<style>
+    .shell-wrap {
+        background: #0c0817;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 200px);
+        min-height: 480px;
+        box-shadow: 0 8px 24px rgba(6, 3, 16, 0.4);
+    }
+    .shell-bar {
+        background: #140d26;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+    }
+    .shell-bar .dot { width: 10px; height: 10px; border-radius: 50%; }
+    #xterm { flex: 1; padding: 8px; }
+    .shell-status { margin-left: auto; font-size: 12px; color: var(--text-muted); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <div>
+        <h1><i class="fas fa-terminal"></i> {{ vm.name }}</h1>
+        <p>Web SSH shell · {% if vm.public_ip %}{{ vm.public_ip }}:22{% else %}port {{ vm.ssh_port }}{% endif %}</p>
+    </div>
+    <div class="btn-group">
+        <button class="btn btn-primary" id="btnConnect" onclick="connectShell()"><i class="fas fa-plug"></i> Connect</button>
+        <button class="btn btn-secondary" id="btnDisconnect" onclick="disconnectShell()" style="display:none;"><i class="fas fa-times"></i> Disconnect</button>
+        <a href="{{ url_for('manage_vm', vm_id=vm.vm_id) }}" class="btn btn-secondary">Back</a>
+    </div>
+</div>
+<div class="shell-wrap">
+    <div class="shell-bar">
+        <span class="dot" style="background:#ef4444;"></span>
+        <span class="dot" style="background:#f59e0b;"></span>
+        <span class="dot" style="background:#22c55e;"></span>
+        <span style="margin-left:8px;font-weight:500;">root@{{ vm.name }}</span>
+        <span class="shell-status" id="shellStatus">Disconnected</span>
+    </div>
+    <div id="xterm"></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+<script>
+const VM_ID = "{{ vm.vm_id }}";
+let sessionId = null, pollTimer = null, term, fitAddon;
+
+term = new Terminal({
+    cursorBlink: true,
+    fontSize: 14,
+    fontFamily: 'JetBrains Mono, Fira Code, Consolas, monospace',
+    theme: { background: '#0c0817', foreground: '#e4dcf5', cursor: '#d8b4fe' },
+    scrollback: 5000,
+});
+fitAddon = new FitAddon.FitAddon();
+term.loadAddon(fitAddon);
+term.open(document.getElementById('xterm'));
+fitAddon.fit();
+window.addEventListener('resize', () => fitAddon.fit());
+
+term.onData(data => {
+    if (!sessionId) return;
+    fetch(`/vm/${VM_ID}/terminal/send`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ session: sessionId, data })
+    });
+});
+
+async function connectShell() {
+    document.getElementById('shellStatus').textContent = 'Connecting (waiting for SSH)…';
+    document.getElementById('btnConnect').disabled = true;
+    term.writeln('\r\n\x1b[90mConnecting…\x1b[0m');
+    try {
+        const res = await fetch(`/vm/${VM_ID}/terminal/connect`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (!data.success) {
+            term.writeln('\x1b[31m' + (data.message || 'Failed') + '\x1b[0m');
+            document.getElementById('shellStatus').textContent = 'Failed';
+            document.getElementById('btnConnect').disabled = false;
+            return;
+        }
+        sessionId = data.session;
+        if (data.output) term.write(data.output);
+        document.getElementById('shellStatus').textContent = 'Connected';
+        document.getElementById('btnConnect').style.display = 'none';
+        document.getElementById('btnDisconnect').style.display = 'inline-flex';
+        pollTimer = setInterval(pollShell, 80);
+        term.focus();
+    } catch (e) {
+        term.writeln('\x1b[31m' + e + '\x1b[0m');
+        document.getElementById('btnConnect').disabled = false;
+    }
+}
+
+async function pollShell() {
+    if (!sessionId) return;
+    try {
+        const res = await fetch(`/vm/${VM_ID}/terminal/read`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ session: sessionId })
+        });
+        const data = await res.json();
+        if (data.output) term.write(data.output);
+        if (data.closed) disconnectShell(true);
+    } catch (e) {}
+}
+
+function disconnectShell(fromServer) {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    sessionId = null;
+    document.getElementById('shellStatus').textContent = fromServer ? 'Session closed' : 'Disconnected';
+    document.getElementById('btnConnect').style.display = 'inline-flex';
+    document.getElementById('btnConnect').disabled = false;
+    document.getElementById('btnDisconnect').style.display = 'none';
+    if (!fromServer) term.writeln('\r\n\x1b[90m[Disconnected]\x1b[0m');
+}
+
+{% if is_running %}
+setTimeout(connectShell, 500);
+{% else %}
+term.writeln('\x1b[33mVM is not running. Start it first.\x1b[0m');
+{% endif %}
+</script>
+{% endblock %}
