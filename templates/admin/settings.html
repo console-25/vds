@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Settings — {{ site_name }}{% endblock %}
+{% block breadcrumb %}
+<span>VDS</span> <span class="sep">›</span> <span class="current">Settings</span>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-cog"></i> Settings</h1>
+    <p>System configuration · Developer: Console · Version locked to {{ site_version }}</p>
+</div>
+
+<div class="card" class="form-card" class="form-card wide">
+    <div class="card-body form-pad">
+        <form method="POST">
+            <div class="form-group">
+                <label>Site Name</label>
+                <input type="text" name="setting_site_name" class="form-control" value="{{ settings.get('site_name', 'VDS Panel') }}">
+            </div>
+            <div class="form-group">
+                <label>Version</label>
+                <div class="form-control" style="opacity:0.7;">{{ site_version }} (not changeable)</div>
+            </div>
+            <div class="form-group">
+                <label>Theme Color</label>
+                <input type="color" name="setting_theme_color" class="form-control" value="{{ settings.get('theme_color', '#7c3aed') }}" style="height:42px;padding:4px;">
+            </div>
+            <div class="form-group">
+                <label>Server / Public IP (display)</label>
+                <input type="text" name="setting_server_ip" class="form-control" value="{{ settings.get('server_ip', '') }}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Base SSH Port range start</label>
+                    <input type="number" name="setting_base_ssh_port" class="form-control" value="{{ settings.get('base_ssh_port', '10000') }}">
+                </div>
+                <div class="form-group">
+                    <label>Base Serial Port</label>
+                    <input type="number" name="setting_base_serial_port" class="form-control" value="{{ settings.get('base_serial_port', settings.get('base_vnc_port', '5900')) }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Max NAT ports per VM</label>
+                <input type="number" name="setting_max_nat_ports_per_vm" class="form-control" value="{{ settings.get('max_nat_ports_per_vm', '5') }}" min="0" max="50">
+                <div class="form-hint">SSH does not count toward this limit. Host ports are always auto-assigned.</div>
+            </div>
+            <hr style="border-color:var(--border);margin:20px 0;">
+            <h3 style="font-size:14px;margin-bottom:12px;color:var(--text-secondary);">SMBIOS (neofetch / fastfetch)</h3>
+            <div class="form-group">
+                <label>Manufacturer</label>
+                <input type="text" name="setting_smbios_manufacturer" class="form-control" value="{{ settings.get('smbios_manufacturer', 'Console') }}">
+            </div>
+            <div class="form-group">
+                <label>Product</label>
+                <input type="text" name="setting_smbios_product" class="form-control" value="{{ settings.get('smbios_product', 'VDS Virtual Machine') }}">
+            </div>
+            <div class="form-group">
+                <label>Version</label>
+                <input type="text" name="setting_smbios_version" class="form-control" value="{{ settings.get('smbios_version', '1.0') }}">
+            </div>
+            <hr style="border-color:var(--border);margin:20px 0;">
+            <h3 style="font-size:14px;margin-bottom:12px;color:var(--text-secondary);">Node agent</h3>
+            <div class="form-group">
+                <label>Node register token</label>
+                <input type="text" name="setting_node_register_token" class="form-control" value="{{ settings.get('node_register_token', '') }}" placeholder="Set a secret token for node.py">
+                <div class="form-hint">Used by node.py: export VDS_NODE_TOKEN=...</div>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Settings</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
